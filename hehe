@@ -2,7 +2,7 @@
 
 # =============================================
 #   VANTRICKS VPS MANAGER — ACTIVE PRO MANAGER v5.0
-#   OS: Debian/Ubuntu | DNS 
+#   OS: Debian/Ubuntu | DNS
 # =============================================
 
 set -o pipefail
@@ -750,7 +750,7 @@ check_root() {
 }
 
 check_os() {
-  DISTRO=$(grep -oP '(?<=^ID=).+' /etc/os-release 2>/dev/null | tr -d '"' || echo "unknown")
+  DISTRO=$(awk -F= '/^ID=/{gsub(/"/,"",$2); print $2; exit}' /etc/os-release 2>/dev/null || echo "unknown")
   if [ "$DISTRO" != "debian" ] && [ "$DISTRO" != "ubuntu" ]; then
     echo -e "${R}[ERROR] Unsupported OS! Only Debian/Ubuntu is supported.${N}"
     exit 1
@@ -3305,7 +3305,11 @@ get_info() {
   RAM_TOTAL=$(free -m | awk '/Mem:/ {print $2}')
   RAM_USED=$(free -m | awk '/Mem:/ {print $3}')
   RAM_FREE=$(free -m | awk '/Mem:/ {print $4}')
-  RAM_PERCENT=$(awk "BEGIN {printf \"%.2f\", ($RAM_USED/$RAM_TOTAL)*100}")
+  if [ "${RAM_TOTAL:-0}" -gt 0 ]; then
+    RAM_PERCENT=$(awk "BEGIN {printf \"%.2f\", ($RAM_USED/$RAM_TOTAL)*100}")
+  else
+    RAM_PERCENT="0.00"
+  fi
   DATETIME=$(TZ="Asia/Manila" date "+%m-%d-%Y %I:%M:%S %p")
 
   SSH_ONLINE=0; OVPN_ONLINE=0
@@ -3715,4 +3719,382 @@ upgrade_in_place() {
 
   clear
   ui_top
-  ui_center "${Y}◆${N} ${W}Vantricks VPS Manager v
+  ui_center "${Y}◆${N} ${W}Vantricks VPS Manager ${SCRIPT_BUILD}${N} ${Y}◆${N}"
+  ui_mid
+  ui_row "  Current : ${W}${OLDB:-unknown}${N} ${DIM}(${OLD:-none})${N}"
+  ui_row "  Target  : ${G}${SCRIPT_BUILD}${N} ${DIM}(${NEW:-current})${N}"
+  ui_mid
+
+  BK=$(backup_before_update)
+  if [ -n "$BK" ]; then
+    ui_ok "Backup saved: $(basename "$BK")"
+  else
+    ui_note "Backup skipped (no existing files)"
+  fi
+
+  upgrade_step "Updating Python data modules" install_python_data_modules
+  upgrade_step "Updating Python Enhancement Booster" install_booster_python
+  upgrade_step "Updating Account Multiplexer Guard" install_mux_python
+  upgrade_step "Healing WebSocket proxy stack" heal_ws_stack
+  upgrade_step "Syncing host, Nginx & tunnel configs" sync_host_config
+  upgrade_step "Applying SSH banner" apply_banner_config
+  upgrade_step "Applying kernel & network booster" apply_enhancement_booster
+  upgrade_step "Updating MOTD & menu launcher" write_motd
+  install_menu_command "${SELF:-/root/vantricks-script.sh}"
+  mark_installed_version
+
+  ui_mid
+  ui_ok "Fully updated to ${SCRIPT_BUILD} (${MODE:-standard})"
+  ui_bot
+  press_continue
+}
+
+# ══════════════════════════════════════════════
+#   WEBSOCKET PROXY HEALER & STACK INSTALLERS
+# ══════════════════════════════════════════════
+
+heal_ws_stack() {
+  local FORCE="${1:-}"
+  mkdir -p /usr/local/bin /etc/systemd/system
+  if [ "$FORCE" = "force" ] || [ ! -x /usr/local/bin/ws-proxy.py ]; then
+    cat > /usr/local/bin/ws-proxy.py << 'WSPY'
+#!/usr/bin/env python3
+import asyncio
+import socket
+import sys
+
+LISTEN_HOST = "0.0.0.0"
+LISTEN_PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
+TARGET_HOST = "127.0.0.1"
+TARGET_PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 22
+
+HTTP_101 = (
+    b"HTTP/1.1 101 Switching Protocols\r\n"
+    b"Upgrade: websocket\r\n"
+    b"Connection: Upgrade\r\n"
+    b"Server: Vantricks-WS\r\n\r\n"
+)
+
+
+def tune_sock(sock):
+    try:
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    except Exception:
+        pass
+
+
+async def pipe(reader, writer):
+    try:
+        while True:
+            data = await reader.read(65536)
+            if not data:
+                break
+            writer.write(data)
+            await writer.drain()
+    except Exception:
+        pass
+    finally:
+        try:
+            writer.close()
+        except Exception:
+            pass
+
+
+async def handle_client(client_reader, client_writer):
+    tune_sock(client_writer.get_extra_info("socket"))
+    try:
+        first = await asyncio.wait_for(client_reader.read(4096), timeout=10.0)
+        if not first:
+            client_writer.close()
+            return
+        up_reader, up_writer = await asyncio.open_connection(TARGET_HOST, TARGET_PORT)
+        tune_sock(up_writer.get_extra_info("socket"))
+        if first.startswith((b"GET ", b"POST ", b"HEAD ", b"OPTIONS ", b"PUT ", b"DELETE ", b"CONNECT ")):
+            client_writer.write(HTTP_101)
+            await client_writer.drain()
+        else:
+            up_writer.write(first)
+            await up_writer.drain()
+        await asyncio.gather(pipe(client_reader, up_writer), pipe(up_reader, client_writer))
+    except Exception:
+        try:
+            client_writer.close()
+        except Exception:
+            pass
+
+
+async def main():
+    server = await asyncio.start_server(handle_client, LISTEN_HOST, LISTEN_PORT)
+    async with server:
+        await server.serve_forever()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass
+WSPY
+    chmod 755 /usr/local/bin/ws-proxy.py
+  fi
+
+  cat > /etc/systemd/system/ws-proxy-8080.service << 'WSSVC'
+[Unit]
+Description=Vantricks Python WebSocket Proxy (8080)
+After=network.target ssh.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/ws-proxy.py 8080 22
+Restart=always
+RestartSec=2
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
+WSSVC
+
+  cat > /etc/systemd/system/ssh-dnstt.service << 'SSHDNSTTSVC'
+[Unit]
+Description=Vantricks SSH+DNSTT Bridge (5301)
+After=network.target ssh.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/ws-proxy.py 5301 22
+Restart=always
+RestartSec=2
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
+SSHDNSTTSVC
+
+  systemctl daemon-reload > /dev/null 2>&1 || true
+  systemctl enable ws-proxy-8080 ssh-dnstt > /dev/null 2>&1 || true
+  systemctl restart ws-proxy-8080 ssh-dnstt > /dev/null 2>&1 || true
+}
+
+install_core_services() {
+  echo -e " ${Y}[*] Installing & configuring Nginx, Stunnel4 & SSLH Multiplexer...${N}"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y nginx stunnel4 sslh > /dev/null 2>&1 || true
+
+  # Stunnel4 SSL configuration
+  mkdir -p /etc/stunnel
+  if [ ! -s /etc/stunnel/stunnel.pem ]; then
+    openssl req -new -x509 -days 3650 -nodes -subj "/CN=${HOST:-vantricks}"       -out /etc/stunnel/stunnel.pem -keyout /etc/stunnel/stunnel.pem > /dev/null 2>&1 || true
+    chmod 600 /etc/stunnel/stunnel.pem 2>/dev/null || true
+  fi
+  cat > /etc/stunnel/stunnel.conf << 'STUNEOF'
+pid = /var/run/stunnel4/stunnel.pid
+socket = l:TCP_NODELAY=1
+socket = r:TCP_NODELAY=1
+foreground = no
+
+[ws-ssl]
+accept = 7443
+connect = 127.0.0.1:8080
+cert = /etc/stunnel/stunnel.pem
+STUNEOF
+  sed -i 's/ENABLED=0/ENABLED=1/g' /etc/default/stunnel4 2>/dev/null || true
+
+  # SSLH Multiplexer on 80 & 443
+  if [ -f /etc/default/sslh ]; then
+    cat > /etc/default/sslh << 'SSLHEOF'
+RUN=yes
+DAEMON=/usr/sbin/sslh
+DAEMON_OPTS="--user sslh --listen 0.0.0.0:80 --listen 0.0.0.0:443 --ssh 127.0.0.1:22 --tls 127.0.0.1:7443 --openvpn 127.0.0.1:11940 --http 127.0.0.1:8880 --anyprot 127.0.0.1:8080 --pidfile /var/run/sslh/sslh.pid"
+SSLHEOF
+  fi
+
+  # Remove default Nginx site to prevent port 80 conflict with SSLH
+  rm -f /etc/nginx/sites-enabled/default 2>/dev/null || true
+  sync_host_config
+
+  systemctl daemon-reload > /dev/null 2>&1 || true
+  systemctl enable nginx stunnel4 sslh > /dev/null 2>&1 || true
+  systemctl restart stunnel4 nginx > /dev/null 2>&1 || true
+  systemctl restart sslh > /dev/null 2>&1 || systemctl restart sslh-select > /dev/null 2>&1 || true
+  echo -e " ${G}[✓] Nginx, Stunnel4 & SSLH Multiplexer configured${N}"
+}
+
+install_all() {
+  echo -e "
+ ${Y}[*] Starting Vantricks VPS Manager ${SCRIPT_BUILD} installation...${N}"
+  apt-get update -y > /dev/null 2>&1 || true
+  install_python_deps
+  install_python_data_modules
+  install_booster_python
+  install_mux_python
+  heal_ws_stack force
+  install_openvpn
+  install_core_services
+  write_startup_service
+  apply_banner_config
+  apply_enhancement_booster
+  sync_host_config
+  sync_python_data_layer
+  write_motd
+
+  local SELF_PATH
+  SELF_PATH="$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "/root/vantricks-script.sh")"
+  if [ "$SELF_PATH" != "/root/vantricks-script.sh" ] && [ -f "$SELF_PATH" ]; then
+    cp -f "$SELF_PATH" /root/vantricks-script.sh
+    chmod 755 /root/vantricks-script.sh
+  fi
+  install_menu_command "/root/vantricks-script.sh"
+  mark_installed_version
+  echo -e "
+ ${G}[✓] Installation complete! Type 'menu' anytime to open the Main Menu.${N}"
+  sleep 1
+}
+
+# ══════════════════════════════════════════════
+#   MENU LAUNCHER & INTERACTIVE MAIN MENU
+# ══════════════════════════════════════════════
+
+install_menu_command() {
+  local TARGET="${1:-/root/vantricks-script.sh}"
+  [ -f "$TARGET" ] || TARGET="/root/vantricks-script.sh"
+  cat > /usr/local/bin/menu << MENUEOF
+#!/bin/bash
+if [ -f "${TARGET}" ]; then
+  exec bash "${TARGET}" --menu
+elif [ -f /root/vantricks-script.sh ]; then
+  exec bash /root/vantricks-script.sh --menu
+elif [ -x /opt/vantricks/main.py ]; then
+  exec python3 /opt/vantricks/main.py
+else
+  echo "Vantricks VPS Manager not found."
+  exit 1
+fi
+MENUEOF
+  chmod 755 /usr/local/bin/menu
+}
+
+show_service_status_screen() {
+  clear
+  ui_head "SERVICE STATUS & PORTS"
+  local s_ssh s_ou s_ot s_ssl s_mux s_ws s_ngx s_xr s_dns s_sd s_sl
+  s_ssh=$(systemctl is-active ssh 2>/dev/null || systemctl is-active sshd 2>/dev/null)
+  s_ou=$(systemctl is-active openvpn-server@server 2>/dev/null)
+  s_ot=$(systemctl is-active openvpn-server@server-tcp 2>/dev/null)
+  s_ssl=$(systemctl is-active stunnel4 2>/dev/null)
+  s_mux=$(systemctl is-active sslh 2>/dev/null || systemctl is-active sslh-select 2>/dev/null)
+  s_ws=$(systemctl is-active ws-proxy-8080 2>/dev/null)
+  s_ngx=$(systemctl is-active nginx 2>/dev/null)
+  s_xr=$(systemctl is-active xray 2>/dev/null)
+  s_dns=$(systemctl is-active dnstt 2>/dev/null)
+  s_sd=$(systemctl is-active ssh-dnstt 2>/dev/null)
+  s_sl=$(systemctl is-active slipstream-rust 2>/dev/null)
+
+  ui_svc1 "SSH (22)" "$s_ssh"
+  ui_svc1 "OVPN UDP (1194)" "$s_ou"
+  ui_svc1 "OVPN TCP (11940)" "$s_ot"
+  ui_svc1 "SSL Stunnel (7443)" "$s_ssl"
+  ui_svc1 "SSLH MUX (80/443)" "$s_mux"
+  ui_svc1 "WebSocket (8080)" "$s_ws"
+  ui_svc1 "Nginx (8880)" "$s_ngx"
+  ui_svc1 "Xray (10086-89)" "$s_xr"
+  ui_svc1 "DNSTT (53)" "$s_dns"
+  ui_svc1 "SSH+DNSTT (5301)" "$s_sd"
+  ui_svc1 "Slipstream (5302)" "$s_sl"
+  ui_bot
+  press_enter
+}
+
+restart_all_services_action() {
+  echo -e "
+ ${Y}[*] Restarting all active services...${N}"
+  apply_enhancement_booster
+  apply_banner_config
+  sync_host_config
+  sync_python_data_layer
+  for svc in ssh openvpn-server@server openvpn-server@server-tcp stunnel4 ws-proxy-8080 nginx xray dnstt ssh-dnstt slipstream-rust "$MUX_SVC"; do
+    systemctl restart "$svc" > /dev/null 2>&1 || true
+  done
+  systemctl restart sslh > /dev/null 2>&1 || systemctl restart sslh-select > /dev/null 2>&1 || true
+  ui_msg "All services restarted & synced!"
+  sleep 1.5
+}
+
+main_menu() {
+  local SELF_SCRIPT
+  SELF_SCRIPT="$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "/root/vantricks-script.sh")"
+  if [ "$SELF_SCRIPT" != "/root/vantricks-script.sh" ] && [ -f "$SELF_SCRIPT" ]; then
+    cp -f "$SELF_SCRIPT" /root/vantricks-script.sh 2>/dev/null || true
+    chmod 755 /root/vantricks-script.sh 2>/dev/null || true
+  fi
+  install_menu_command "/root/vantricks-script.sh"
+
+  while true; do
+    auto_remove_expired
+    get_info
+    clear
+    ui_top
+    ui_center "${Y}◆${N} ${W}VANTRICKS VPS MANAGER ${SCRIPT_BUILD}${N} ${Y}◆${N}"
+    ui_center "${DIM}${SERVER_IP} · ${HOST} · ${DATETIME}${N}"
+    ui_mid
+    ui_kv "OS" "${OS:-Debian/Ubuntu}"
+    ui_kv "CPU / RAM" "${CPU_CORES} Core (${CPU_LOAD}%) · ${RAM_USED}/${RAM_TOTAL}MB (${RAM_PERCENT}%)"
+    ui_kv "Domain/NS" "${G}${HOST}${N} / ${G}${NAMESERVER}${N}"
+    ui_kv "CDN" "${C}${CDN_PROVIDER} (${CDN_SERVER})${N}"
+    ui_kv "Banner" "${G}${ACTIVE_BANNER}${N}"
+    ui_kv "Accounts" "${G}${TOTAL_ACCOUNTS}${N} ${DIM}(SSH: ${SSH_ACCOUNTS} · Xray: ${V2RAY_ACCOUNTS})${N}"
+    ui_kv "Online" "SSH ${G}${SSH_ONLINE}${N} · OVPN ${G}${OVPN_ONLINE}${N}"
+    ui_kv "Booster" "$(ui_bar "$BOOSTER_SCORE") ${W}${BOOSTER_SCORE}/100 [${BOOSTER_TIER}]${N}"
+    ui_mid
+    ui_menu2 "1" "Protocol Toggles" "2" "Account Multiplexer"
+    ui_menu2 "3" "SNI/Proxy/Host"   "4" "Domain & NS"
+    ui_menu2 "5" "Custom Banner"    "6" "Live Booster"
+    ui_menu2 "7" "Service Status"   "8" "Restart Services"
+    ui_menu2 "9" "Server Info"      "10" "Update / Repair"
+    ui_mid
+    ui_row "  ${R}[0]${N} ${W}Exit${N} ${DIM}(Type 'menu' anytime to return)${N}"
+    ui_bot
+    read -r -p "$(ui_ask 'Select option')" MOPT
+
+    case "$MOPT" in
+      1) protocol_toggles_menu ;;
+      2) mux_menu ;;
+      3) sni_proxy_host_menu ;;
+      4) update_host_domain ;;
+      5) custom_banner_menu ;;
+      6)
+        [ ! -x "$BOOSTER_SCRIPT" ] && install_booster_python
+        python3 "$BOOSTER_SCRIPT" live
+        ;;
+      7) show_service_status_screen ;;
+      8) restart_all_services_action ;;
+      9)
+        clear
+        vt_info_screen
+        press_enter
+        ;;
+      10) upgrade_in_place "full" ;;
+      0|q|Q)
+        echo -e "
+ ${G}Type ${W}menu${G} anytime to reopen Vantricks VPS Manager.${N}
+"
+        break
+        ;;
+      "") ;;
+      *)
+        echo -e "
+ ${R}[!] Invalid option!${N}"
+        sleep 1
+        ;;
+    esac
+  done
+}
+
+# ══════════════════════════════════════════════
+#   ENTRYPOINT
+# ══════════════════════════════════════════════
+
+check_root
+check_os
+check_password
+load_config
+main_menu
