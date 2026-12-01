@@ -17,14 +17,44 @@ DIV="═════════════════════════
 CONFIG_FILE="/etc/yosh_script.conf"
 SCRIPT_PASS="van2026"
 
+# ── BRANDING HEADERS ─────────────────────────────
+# Replaces CLI headers with styling matching the pixel-perfect cyber branding display
+show_header_large() {
+  clear
+  echo -e "${C} .____________________________________. ${N}"
+  echo -e "${C} |${N}    ${R}__   ______  _____ _   _${N}        ${C}| ${N}"
+  echo -e "${C} |${N}    ${R}\ \ / / __ \/ ___/| | | |${N}       ${C}| ${N}"
+  echo -e "${C} |${N}     ${R}\ V / /  / /\___ \| |_| |${N}        ${C}| ${N}"
+  echo -e "${C} |${N}      ${R}| || | / /____/ /  _  |${N}        ${C}| ${N}"
+  echo -e "${C} |${N}      ${R}|_| \____/____ /|_| |_|${N}        ${C}| ${N}"
+  echo -e "${C} |${N}  ${C}____ ____ ___ ____ _  _    _  _ ___${N}  ${C}| ${N}"
+  echo -e "${C} |${N}  ${C}[__  |    |__] |  |  \/     \/   | ${N}  ${C}| ${N}"
+  echo -e "${C} |${N}  ${C}___] |___ |  \ |__| _/\_    /\  _|_${N}  ${C}| ${N}"
+  echo -e "${C} |____________________________________| ${N}"
+  echo -e "${C}      [ ACTIVE PRO MANAGER v1.0 ]       ${N}"
+  echo ""
+}
+
+show_header_banner() {
+  echo -e "${C}╔══════════════════════════════════════════════╗${N}"
+  echo -e "${C}║${N}       ${R}__   ______  _____ _   _${N}              ${C}║${N}"
+  echo -e "${C}║${N}       ${R}\ \ / / __ \/ ___/| | | |${N}             ${C}║${N}"
+  echo -e "${C}║${N}        ${R}\ V / /  / /\___ \| |_| |${N}              ${C}║${N}"
+  echo -e "${C}║${N}         ${R}| || | / /____/ /  _  |${N}              ${C}║${N}"
+  echo -e "${C}║${N}         ${R}|_| \____/____ /|_| |_|${N}              ${C}║${N}"
+  echo -e "${C}║${N}   ${C}____ ____ ___ ____ _  _    _  _ ___${N}        ${C}║${N}"
+  echo -e "${C}║${N}   ${C}[__  |    |__] |  |  \/     \/   | ${N}        ${C}║${N}"
+  echo -e "${C}║${N}   ${C}___] |___ |  \ |__| _/\_    /\  _|_${N}        ${C}║${N}"
+  echo -e "${C}╚══════════════════════════════════════════════╝${N}"
+}
+# ─────────────────────────────────────────────────
+
 # ── PASSWORD CHECK ────────────────────────────────
 check_password() {
   # Skip if already installed
   if [ ! -f "$CONFIG_FILE" ]; then
-    clear
-    echo -e "${C}╔══════════════════════════════════════════════╗${N}"
-    echo -e "${C}║${N}          ${W}Yosh Custom Script V1${N}              ${C}║${N}"
-    echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+    show_header_banner
+    echo ""
     read -p "  Enter Script Password : " INPUT_PASS
 
     if [ "$INPUT_PASS" = "$SCRIPT_PASS" ]; then
@@ -143,9 +173,8 @@ auto_remove_expired() {
 # ══════════════════════════════════════════════
 
 first_run_setup() {
-  clear
-  echo -e "${C}╔══════════════════════════════════════════════╗${N}"
-  echo -e "${C}║${N}       ${W}Yosh Custom Script V1 - Setup${N}        ${C}║${N}"
+  show_header_large
+  echo -e " ${W}Initial Config - Setup${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   read -p "  Host (ex. yosh.yoshpan.com): " INPUT_HOST
   read -p "  NS (ex. ns.yosh.yoshpan.com): " INPUT_NS
@@ -185,10 +214,7 @@ first_run_setup() {
 # ══════════════════════════════════════════════
 
 install_all() {
-  clear
-  echo -e "${C}╠══════════════════════════════════════════════╣${N}"
-  echo -e "${W}        Yosh Custom Script V1                ${N}"
-  echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+  show_header_large
   echo ""
   echo -e " Installing... Please Wait"
   echo ""
@@ -283,7 +309,6 @@ if [ -f "$CONFIG_FILE" ]; then
   C='\033[0;36m'
   W='\033[1;37m'
   N='\033[0m'
-  DIV="════════════════════════════════════════════════"
 
   SERVER_IP=$(hostname -I | awk '{print $1}')
 
@@ -303,6 +328,18 @@ if [ -f "$CONFIG_FILE" ]; then
     if [ "$STATUS" == "active" ]; then echo -e "${G}●${N}"; else echo -e "${R}●${N}"; fi
   }
 
+  echo -e "${C} .____________________________________. ${N}"
+  echo -e "${C} |${N}    ${R}__   ______  _____ _   _${N}        ${C}| ${N}"
+  echo -e "${C} |${N}    ${R}\ \ / / __ \/ ___/| | | |${N}       ${C}| ${N}"
+  echo -e "${C} |${N}     ${R}\ V / /  / /\___ \| |_| |${N}        ${C}| ${N}"
+  echo -e "${C} |${N}      ${R}| || | / /____/ /  _  |${N}        ${C}| ${N}"
+  echo -e "${C} |${N}      ${R}|_| \____/____ /|_| |_|${N}        ${C}| ${N}"
+  echo -e "${C} |${N}  ${C}____ ____ ___ ____ _  _    _  _ ___${N}  ${C}| ${N}"
+  echo -e "${C} |${N}  ${C}[__  |    |__] |  |  \/     \/   | ${N}  ${C}| ${N}"
+  echo -e "${C} |${N}  ${C}___] |___ |  \ |__| _/\_    /\  _|_${N}  ${C}| ${N}"
+  echo -e "${C} |____________________________________| ${N}"
+  echo -e "${C}      [ ACTIVE PRO MANAGER v1.0 ]       ${N}"
+  echo ""
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo -e "${W}            ⚡ PORTS INFORMATION ⚡                ${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
@@ -420,7 +457,7 @@ show_summary() {
     if [ "$S1" == "active" ] || [ "$S2" == "active" ]; then echo -e "${G}●${N}"; else echo -e "${R}●${N}"; fi
   }
 
-  clear
+  show_header_large
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo -e "${W}            ⚡ PORTS INFORMATION ⚡                ${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
@@ -1118,7 +1155,9 @@ SVCEOF
     auto_remove_expired
     get_info
     source "$CONFIG_FILE" 2>/dev/null
-    clear
+    
+    show_header_large
+    
     # Service status inline
     SSH_S=$(systemctl is-active ssh 2>/dev/null)
     [ "$SSH_S" != "active" ] && SSH_S=$(systemctl is-active sshd 2>/dev/null)
@@ -1135,9 +1174,6 @@ SVCEOF
     [ "$XRAY_S" == "active" ] && XRAY_DOT="${G}ON${N}" || XRAY_DOT="${R}OFF${N}"
     [ "$NGX_S" == "active" ]  && NGX_DOT="${G}ON${N}"  || NGX_DOT="${R}OFF${N}"
 
-    echo -e "${C}╔══════════════════════════════════════════════╗${N}"
-    echo -e "${C}║${N}        ${W}Yosh Custom Script V1${N}               ${C}║${N}"
-    echo -e "${C}╠══════════════════════════════════════════════╣${N}"
     echo -e "${C}║${N} ${Y}●${N} OS       : ${W}$OS${N}"
     echo -e "${C}║${N} ${Y}●${N} CPU      : ${W}$CPU_CORES Core  Load: $CPU_LOAD%%${N}"
     echo -e "${C}║${N} ${Y}●${N} RAM      : ${W}${RAM_USED}/${RAM_TOTAL} MB  (${RAM_PERCENT}%%)${N}"
@@ -1181,8 +1217,7 @@ SVCEOF
 
 ssh_menu() {
   while true; do
-    clear
-    echo -e "${C}╔══════════════════════════════════════════════╗${N}"
+    show_header_large
     echo -e "${C}║${N}           ${W}SSH MANAGEMENT${N}                   ${C}║${N}"
     echo -e "${C}╠══════════════════════════════════════════════╣${N}"
     echo -e "${C}║${N}  ${W}[1]${N} Create Account                       ${C}║${N}"
@@ -1209,9 +1244,8 @@ ssh_menu() {
 
 create_user() {
   source "$CONFIG_FILE"
-  clear
+  show_header_large
   DATETIME=$(TZ="Asia/Manila" date "+%m-%d-%Y %I:%M:%S %p")
-  echo -e "${C}╔══════════════════════════════════════════════╗${N}"
   echo -e "${C}║${N}           ${W}CREATE SSH ACCOUNT${N}               ${C}║${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo -e "${C}║${N}  Time : ${G}$DATETIME${N}"
@@ -1246,8 +1280,7 @@ create_user() {
   fi
   systemctl restart ssh > /dev/null 2>&1
 
-  clear
-  echo -e "${C}╔══════════════════════════════════════════════╗${N}"
+  show_header_large
   echo -e "${C}║${N}         ${G}✔ ACCOUNT CREATED!${N}                 ${C}║${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo -e "${C}║${N}  Username        : ${G}$NEW_USER${N}"
@@ -1269,8 +1302,7 @@ create_user() {
 
 remove_user() {
   while true; do
-    clear
-    echo -e "${C}╔══════════════════════════════════════════════╗${N}"
+    show_header_large
     echo -e "${C}║${N}          ${W}DELETE SSH ACCOUNT${N}                ${C}║${N}"
     echo -e "${C}╠══════════════════════════════════════════════╣${N}"
 
@@ -1345,8 +1377,7 @@ remove_user() {
 
 check_user() {
   while true; do
-    clear
-    echo -e "${C}╔══════════════════════════════════════════════╗${N}"
+    show_header_large
     echo -e "${C}║${N}           ${W}CHECK SSH ACCOUNT${N}                ${C}║${N}"
     echo -e "${C}╠══════════════════════════════════════════════╣${N}"
 
@@ -1387,8 +1418,7 @@ check_user() {
       else
         STATUS="${G}ACTIVE${N}"
       fi
-      clear
-      echo -e "${C}╔══════════════════════════════════════════════╗${N}"
+      show_header_large
       echo -e "${C}║${N}           ${W}ACCOUNT DETAILS${N}                  ${C}║${N}"
       echo -e "${C}╠══════════════════════════════════════════════╣${N}"
       echo -e "${C}║${N}  Username    : ${G}$CHK_USER${N}"
@@ -1414,8 +1444,7 @@ check_user() {
 # ══════════════════════════════════════════════
 
 list_users() {
-  clear
-  echo -e "${C}╔══════════════════════════════════════════════╗${N}"
+  show_header_large
   echo -e "${C}║${N}          ${W}ALL SSH ACCOUNTS${N}                  ${C}║${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   printf "${C}║${N}  %-15s %-22s %-6s\n" "Username" "Expires" "Online"
@@ -1445,8 +1474,7 @@ list_users() {
 # ══════════════════════════════════════════════
 
 ws_status() {
-  clear
-  echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+  show_header_large
   echo -e "${W}         WEBSOCKET / PROXY STATUS            ${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo ""
@@ -1473,8 +1501,7 @@ ws_status() {
 # ══════════════════════════════════════════════
 
 check_services() {
-  clear
-  echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+  show_header_large
   echo -e "${W}             ⚡ SERVICE STATUS ⚡                  ${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo ""
@@ -1511,8 +1538,7 @@ check_services() {
 # ══════════════════════════════════════════════
 
 restart_services() {
-  clear
-  echo -e "${C}╔══════════════════════════════════════════════╗${N}"
+  show_header_large
   echo -e "${C}║${N}          ${W}RESTARTING SERVICES${N}               ${C}║${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo ""
@@ -1556,14 +1582,13 @@ restart_services() {
 
 v2ray_menu() {
   while true; do
-    clear
+    show_header_large
     V2RAY_STATUS=$(systemctl is-active xray 2>/dev/null || echo "not-installed")
     if [ "$V2RAY_STATUS" == "active" ]; then
       V2RAY_DOT="${G}RUNNING${N}"
     else
       V2RAY_DOT="${R}STOPPED${N}"
     fi
-    echo -e "${C}╔══════════════════════════════════════════════╗${N}"
     echo -e "${C}║${N}           ${W}V2RAY MANAGEMENT${N}                  ${C}║${N}"
     echo -e "${C}╠══════════════════════════════════════════════╣${N}"
     echo -e "${C}║${N}  Status  : $V2RAY_DOT"
@@ -1589,8 +1614,7 @@ v2ray_menu() {
 # ══════════════════════════════════════════════
 
 v2ray_install() {
-  clear
-  echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+  show_header_large
   echo -e "${W}           INSTALLING V2RAY/XRAY              ${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo ""
@@ -1712,8 +1736,7 @@ SSLHEOF
 
 v2ray_create_user() {
   while true; do
-    clear
-    echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+    show_header_large
     echo -e "${W}            Create V2Ray User                ${N}"
     echo -e "${C}╠══════════════════════════════════════════════╣${N}"
     echo -e " ${W}[1]${N} VLESS"
@@ -1739,9 +1762,8 @@ v2ray_create_user() {
 v2ray_create_account() {
   PROTO="$1"
   source "$CONFIG_FILE"
-  clear
+  show_header_large
   DATETIME=$(date "+%b %d, %Y %I:%M:%S %p")
-  echo -e "${C}╔══════════════════════════════════════════════╗${N}"
   echo -e "${C}║${N}        ${W}Create ${PROTO^^} Account${N}               ${C}║${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo -e "${C}║${N}  Time : ${G}$DATETIME${N}"
@@ -1854,13 +1876,12 @@ PYEOF
     LINK_NTLS="vless://${V2_UUID}@${HOST}:80?encryption=none&type=ws&host=${HOST}&path=${V2_PATH}#${V2_USER}"
   else
     VMESS_JSON="{\"v\":\"2\",\"ps\":\"${V2_USER}\",\"add\":\"${HOST}\",\"port\":\"443\",\"id\":\"${V2_UUID}\",\"aid\":\"0\",\"net\":\"ws\",\"type\":\"none\",\"host\":\"${HOST}\",\"path\":\"${V2_PATH}\",\"tls\":\"tls\",\"sni\":\"${HOST}\"}"
-    VMESS_JSON2="{\"v\":\"2\",\"ps\":\"${V2_USER}\",\"add\":\"${HOST}\",\"port\":\"80\",\"id\":\"${V2_UUID}\",\"aid\":\"0\",\"net\":\"ws\",\"type\":\"none\",\"host\":\"${HOST}\",\"path\":\"${V2_PATH}\",\"tls\":\"\"}"
+    VMESS_JSON2="{\"v\":\"2\",\"ps\":\"${V2_USER}\",\"add\":\"${HOST}\",\"port\":\"80\",\"id\":\"${V2_UUID}\",\"aid\":\"0\",\"net\":\"ws\",\"type\":\"none\",\"host\":\"${HOST}\",\"path\":\"/vmess\",\"tls\":\"\"}"
     LINK_TLS="vmess://$(echo -n "$VMESS_JSON" | base64 -w 0)"
     LINK_NTLS="vmess://$(echo -n "$VMESS_JSON2" | base64 -w 0)"
   fi
 
-  clear
-  echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+  show_header_large
   echo -e "${W}        ${PROTO^^} USER CREATED                 ${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   if [ "$PROTO" == "trojan" ]; then
@@ -1889,8 +1910,7 @@ PYEOF
 
 v2ray_delete_user() {
   while true; do
-    clear
-    echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+    show_header_large
     echo -e "${W}           Delete V2Ray User                 ${N}"
     echo -e "${C}╠══════════════════════════════════════════════╣${N}"
     echo -e " ${W}[1]${N} VLESS"
@@ -1912,8 +1932,7 @@ v2ray_delete_user() {
 v2ray_delete_by_proto() {
   FILTER_PROTO="$1"
   while true; do
-    clear
-    echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+    show_header_large
     echo -e "${W}        DELETE ${FILTER_PROTO^^} USER                  ${N}"
     echo -e "${C}╠══════════════════════════════════════════════╣${N}"
 
@@ -2042,8 +2061,7 @@ PYEOF
 
 v2ray_check_user() {
   while true; do
-    clear
-    echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+    show_header_large
     echo -e "${W}           Check V2Ray Users                 ${N}"
     echo -e "${C}╠══════════════════════════════════════════════╣${N}"
     echo -e " ${W}[1]${N} VLESS"
@@ -2065,8 +2083,7 @@ v2ray_check_user() {
 v2ray_check_by_proto() {
   FILTER_PROTO="$1"
   source "$CONFIG_FILE"
-  clear
-  echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+  show_header_large
   echo -e "${W}           ${FILTER_PROTO^^} USERS                      ${N}"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo ""
