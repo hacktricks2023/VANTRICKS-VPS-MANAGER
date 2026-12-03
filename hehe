@@ -17,14 +17,45 @@ DIV="═════════════════════════
 CONFIG_FILE="/etc/yosh_script.conf"
 SCRIPT_PASS="van2026"
 
+
+# ── BRANDING HEADERS ─────────────────────────────
+# Replaces CLI headers with styling matching the pixel-perfect cyber branding display
+show_header_large() {
+  clear
+  echo -e "${C} .____________________________________. ${N}"
+  echo -e "${C} |${N}    ${R}__   ______  _____ _   _${N}        ${C}| ${N}"
+  echo -e "${C} |${N}    ${R}\ \ / / __ \/ ___/| | | |${N}       ${C}| ${N}"
+  echo -e "${C} |${N}     ${R}\ V / /  / /\___ \| |_| |${N}        ${C}| ${N}"
+  echo -e "${C} |${N}      ${R}| || | / /____/ /  _  |${N}        ${C}| ${N}"
+  echo -e "${C} |${N}      ${R}|_| \____/____ /|_| |_|${N}        ${C}| ${N}"
+  echo -e "${C} |${N}  ${C}____ ____ ___ ____ _  _    _  _ ___${N}  ${C}| ${N}"
+  echo -e "${C} |${N}  ${C}[__  |    |__] |  |  \/     \/   | ${N}  ${C}| ${N}"
+  echo -e "${C} |${N}  ${C}___] |___ |  \ |__| _/\_    /\  _|_${N}  ${C}| ${N}"
+  echo -e "${C} |____________________________________| ${N}"
+  echo -e "${C}      [ ACTIVE PRO MANAGER v1.0 ]       ${N}"
+  echo ""
+}
+
+show_header_banner() {
+  echo -e "${C}╔══════════════════════════════════════════════╗${N}"
+  echo -e "${C}║${N}       ${R}__   ______  _____ _   _${N}              ${C}║${N}"
+  echo -e "${C}║${N}       ${R}\ \ / / __ \/ ___/| | | |${N}             ${C}║${N}"
+  echo -e "${C}║${N}        ${R}\ V / /  / /\___ \| |_| |${N}              ${C}║${N}"
+  echo -e "${C}║${N}         ${R}| || | / /____/ /  _  |${N}              ${C}║${N}"
+  echo -e "${C}║${N}         ${R}|_| \____/____ /|_| |_|${N}              ${C}║${N}"
+  echo -e "${C}║${N}   ${C}____ ____ ___ ____ _  _    _  _ ___${N}        ${C}║${N}"
+  echo -e "${C}║${N}   ${C}[__  |    |__] |  |  \/     \/   | ${N}        ${C}║${N}"
+  echo -e "${C}║${N}   ${C}___] |___ |  \ |__| _/\_    /\  _|_${N}        ${C}║${N}"
+  echo -e "${C}╚══════════════════════════════════════════════╝${N}"
+}
+# ─────────────────────────────────────────────────
+
 # ── PASSWORD CHECK ────────────────────────────────
 check_password() {
   # Skip if already installed
   if [ ! -f "$CONFIG_FILE" ]; then
-    clear
-    echo -e "${C}╔══════════════════════════════════════════════╗${N}"
-    echo -e "${C}║${N}          ${W}Yosh Custom Script V1${N}              ${C}║${N}"
-    echo -e "${C}╠══════════════════════════════════════════════╣${N}"
+    show_header_banner
+    echo ""
     read -p "  Enter Script Password : " INPUT_PASS
 
     if [ "$INPUT_PASS" = "$SCRIPT_PASS" ]; then
@@ -441,7 +472,7 @@ show_summary() {
   echo -e " NGINX          - $(svc_status nginx)"
   echo -e " DNSTT          - $(svc_status dnstt)"
   echo -e " WEBSOCKET 8080 - $(svc_status ws-proxy-8080)"
-  echo -e " XRAY           - $(svc_status xray)"
+  echo -e " XRAY          - $(svc_status xray)"
   echo -e "${C}╠══════════════════════════════════════════════╣${N}"
   echo -e " IP         : ${G}$SERVER_IP${N}"
   echo -e " Host       : ${G}$HOST${N}"
